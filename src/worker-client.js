@@ -98,10 +98,13 @@ async function request(path, { method = 'GET', body = null, query = null, token 
   }
 }
 
+// [v0.2.35 / S100] 主程序 /api/imap/auth 复用心跳密钥 HB_KEY 做鉴权；
+// 未配置 HB_KEY 时不写 authorization 头，兼容尚未强制校验的主程序。
 async function login(email, appPassword) {
   const data = await request('/api/imap/auth', {
     method: 'POST',
     body: { email, password: appPassword },
+    token: process.env.HB_KEY || null,
   });
   if (!data || !data.token) {
     throw new Error('imap auth: no token in response');

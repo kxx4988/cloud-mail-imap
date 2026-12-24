@@ -1,10 +1,20 @@
 # 更新日志
 
-镜像标签与本节版本号一一对应：`ghcr.io/kxx4988/cloud-mail-imap:v0.2.34`
+镜像标签与本节版本号一一对应：`ghcr.io/kxx4988/cloud-mail-imap:v0.2.35`
 
 > **发布规范**：每个 tag 的说明必须写清「这版做了什么」，禁止只写版本号。
 > 格式为 `vX.Y.Z — 一句话摘要` + 空行 + 变更要点列表；摘要要能让人只翻 GitHub Tags 页面就看懂。
 > 同时在本文件追加同一条目，两者内容一致。
+
+## v0.2.35 — /api/imap/auth 复用心跳密钥鉴权
+
+- 配合主程序 S100：网关调用 `/api/imap/auth` 时在 `authorization` 头带 `HB_KEY`
+  （`src/worker-client.js` 的 `login()` 加 `token: process.env.HB_KEY`），
+  IMAP 与 SMTP 两条链路同走该函数，一处覆盖
+- 未配置 `HB_KEY` 时不写 `authorization` 头，兼容尚未强制校验的主程序；
+  `install.sh`、`docker-compose.yml`、网页端一键安装命令与心跳逻辑均未改动
+- 密钥漏配/配错仅影响 IMAP/SMTP 客户端登录（401），网页端、收发、后台、TG、webhook、API 全正常
+- `verify-heartbeat` 补 4 条断言，门禁 290 → 294 项
 
 ## v0.2.34 — 兼容国内客户端拉信（XLIST + UID 通配搜索）
 

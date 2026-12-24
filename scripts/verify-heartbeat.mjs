@@ -147,6 +147,42 @@ await new Promise((r) => setImmediate(r));
 ok('已配置时启动并立即上报一次', started !== null && typeof started.stop === 'function' && calls.length === 1, `调用 ${calls.length} 次`);
 started?.stop();
 
+/* ------------------------------------------------------------ [v0.2.35] /api/imap/auth 复用 HB_KEY */
+
+process.env.WORKER_BASE = BASE_ENV.HB_URL;
+const { login: workerLogin } = await import('../src/worker-client.js');
+const origFetch = globalThis.fetch;
+const authCalls = [];
+globalThis.fetch = async (url, init) => {
+  authCalls.push({ url: String(url), headers: init.headers });
+  return {
+    ok: true,
+    status: 200,
+    text: async () => JSON.stringify({
+      code: 200, message: 'success',
+      data: { token: 'jwt-token', accountId: 7, expiresIn: 3600 }
+    }),
+  };
+};
+try {
+  process.env.HB_KEY = KEY;
+  const session = await workerLogin('user@example.com', 'app-pass');
+  ok('[v0.2.35] login() 调 /api/imap/auth 时 authorization 带 HB_KEY',
+    authCalls.length === 1 && authCalls[0].url === 'https://mail.example.com/api/imap/auth'
+    && authCalls[0].headers.authorization === KEY);
+  ok('[v0.2.35] authorization 不带 Bearer 前缀',
+    !String(authCalls[0]?.headers?.authorization || '').startsWith('Bearer '));
+  ok('[v0.2.35] 带密钥登录仍正常写入会话 token', session?.token === 'jwt-token' && session?.accountId === 7);
+
+  delete process.env.HB_KEY;
+  await workerLogin('user@example.com', 'app-pass');
+  ok('[v0.2.35] 未配 HB_KEY 时不写 authorization 头（兼容旧主程序）',
+    authCalls.length === 2 && authCalls[1].headers.authorization === undefined);
+} finally {
+  globalThis.fetch = origFetch;
+  process.env.HB_KEY = KEY;
+}
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`[verify-heartbeat] ${pass} 通过 / ${fails.length} 失败`);
 if (fails.length) {

@@ -129,7 +129,7 @@ sed -i 's|cloud-mail-imap:latest|cloud-mail-imap:v0.2.32|' docker-compose.yml
 docker compose up -d --force-recreate
 ```
 
-> 生产环境建议**直接固定版本**：把 `docker-compose.yml` 的 `image:` 写成 `:v0.2.34`，以后升级改成新版本号再 `up -d`。这样任何一次 `pull` 都不会带来非预期的变更。
+> 生产环境建议**直接固定版本**：把 `docker-compose.yml` 的 `image:` 写成 `:v0.2.35`，以后升级改成新版本号再 `up -d`。这样任何一次 `pull` 都不会带来非预期的变更。
 
 ## 网关状态（心跳上报，v0.2.33 起）
 
@@ -205,11 +205,12 @@ npm run smoke -- --port 993 --user you@example.com --pass <应用密码> --folde
 
 ## 版本与更新
 
-当前镜像 `ghcr.io/kxx4988/cloud-mail-imap:v0.2.34`
+当前镜像 `ghcr.io/kxx4988/cloud-mail-imap:v0.2.35`
 
 | 版本 | 做了什么 |
 |---|---|
-| **v0.2.34**（当前） | 兼容国内客户端拉信：CAPABILITY 补 `XLIST / SPECIAL-USE / CHILDREN` 并新增 XLIST 命令与 LIST `RETURN` 容错；修 `UID SEARCH UID 1:*` 空搜索；断言 268 → 290 |
+| **v0.2.35**（当前） | `/api/imap/auth` 复用 `HB_KEY` 鉴权：`login()` 请求带 `authorization`，一处覆盖 IMAP/SMTP；未配密钥时不写头兼容旧主程序；安装脚本与一键命令不变；断言 290 → 294 |
+| v0.2.34 | 兼容国内客户端拉信：CAPABILITY 补 `XLIST / SPECIAL-USE / CHILDREN` 并新增 XLIST 命令与 LIST `RETURN` 容错；修 `UID SEARCH UID 1:*` 空搜索；断言 268 → 290 |
 | v0.2.33 | 新增网关状态心跳上报；修安装脚本 5 处判定与关卡文案（80 端口只提示不代停、公网 IP 内网兜底、续签假阳性、站点连通只认 2xx/3xx、遗留坏证书提示、.env 保留心跳配置）；断言 245 → 268 |
 | v0.2.32 | 文档：新增「升级到新版本」（三步替换镜像、为何要 `--force-recreate`、回滚与固定版本建议） |
 | v0.2.31 | CI 修正：`latest` 只由版本号最高的 tag 更新，重建历史 tag 不再污染 latest |
